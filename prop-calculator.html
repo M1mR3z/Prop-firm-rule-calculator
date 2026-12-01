@@ -1,0 +1,96 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prop Firm Rule Calculator</title>
+<style>
+:root{--bg:#eaf0f1;--cd:#fff;--tx:#14232b;--mu:#5d6f77;--bd:#cfdadd;--ac:#0f766e;--ok:#15803d;--wn:#b45309;--bad:#b91c1c;--tr:#dbe5e7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1e;--cd:#16262c;--tx:#e6eef0;--mu:#9bb0b7;--bd:#2c444c;--ac:#4fd1c0;--ok:#6ee7a0;--wn:#fbbf24;--bad:#fca5a5;--tr:#243940}}
+:root[data-theme="dark"]{--bg:#0f1a1e;--cd:#16262c;--tx:#e6eef0;--mu:#9bb0b7;--bd:#2c444c;--ac:#4fd1c0;--ok:#6ee7a0;--wn:#fbbf24;--bad:#fca5a5;--tr:#243940}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,"Segoe UI",Tahoma,Vazirmatn,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:1.45rem;margin:.2em 0}h2{font-size:1.05rem;margin:0 0 .6em}
+.sub{color:var(--mu);margin:0 0 14px}
+button{font:inherit;border:1px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:8px;padding:6px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:14px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{display:block;font-size:.85rem;color:var(--mu)}
+input,select{width:100%;box-sizing:border-box;margin-top:3px;padding:8px;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:6px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--bd)}
+.row:last-child{border:0}.row b{text-align:end}
+.ok{color:var(--ok)}.wn{color:var(--wn)}.bad{color:var(--bad)}
+.gauge{margin:6px 0 12px}.gauge div.t{height:12px;background:var(--tr);border-radius:6px;overflow:hidden}
+.gauge i{display:block;height:100%;background:var(--ac)}.gauge.wn i{background:var(--wn)}.gauge.bad i{background:var(--bad)}
+.gauge span{font-size:.85rem;color:var(--mu)}
+.st{padding:10px 14px;border-radius:8px;font-weight:600;margin-bottom:12px;border:1px solid currentColor}
+ul{margin:0;padding-inline-start:20px}li{margin:3px 0}
+.note{font-size:.85rem;color:var(--mu)}
+</style></head><body><main>
+<header><div><h1 data-i="title"></h1><p class="sub" data-i="sub"></p></div><button id="lg" type="button">فارسی</button></header>
+<section class="card"><div class="g">
+<label><span data-i="firm"></span><select id="firm"></select></label>
+<label><span data-i="phase"></span><select id="ph"></select></label>
+<label><span data-i="size"></span><input id="size" type="number" value="10000" min="0"></label>
+<label><span data-i="bal"></span><input id="bal" type="number" value="10000"></label>
+<label><span data-i="eq"></span><input id="eq" type="number" value="10000"></label>
+<label><span data-i="ds"></span><input id="ds" type="number" value="10000"></label>
+<label><span data-i="dd"></span><input id="dd" type="number" value="0" min="0"></label>
+<label><span data-i="tp"></span><input id="tp" type="number" value="0" min="0"></label>
+<label><span data-i="bd"></span><input id="bd" type="number" value="0" min="0"></label>
+<label><span data-i="sl"></span><input id="sl" type="number" value="20" min="0"></label>
+<label><span data-i="pv"></span><input id="pv" type="number" value="10" min="0"></label>
+</div></section>
+<section class="card"><h2 data-i="res"></h2><div id="out"></div></section>
+<section class="card"><h2 data-i="rules"></h2><ul id="rl"></ul></section>
+<p class="note" data-i="disc"></p>
+</main>
+<script>
+const F=[
+{n:'SGB — Plan A',t:[8,4],d:5,m:12,md:5,lim:'30 / 60',rk:3,tk:20,sp:'≤85%',g:['ea_full','hedge','arb','mt5']},
+{n:'SGB — Plan B',t:[10,5],d:5,m:12,md:3,rk:3,tk:20,sp:'75% → ≤90%',g:['ea_full','hedge','arb','mt5']},
+{n:'FeneFX — Two-phase',t:[10,5],d:5,m:12,md:5,sp:'≤90%',g:['bs','mart','ea_ded','copy','hedge','mt5']},
+{n:'FeneFX — One-phase',t:[12],d:4,m:8,md:5,sp:'≤90%',g:['bs','mart','ea_ded','copy','hedge','mt5']},
+{n:'ProopCo — Two-phase',t:[8,5],d:5,m:12,bi:1,md:0,sp:'?',g:['unc','mt5']},
+{n:'Robinsood — ForJump',t:[7,7,7,7],d:5,m:12,md:5,sp:'rev',g:['bs','rev','inact','copy','web','unc']},
+{n:'Robinsood — Full Fund Pro',t:[0],d:2,m:8,md:0,sp:'rev',g:['bs','rev','copy','web','unc']},
+{n:'ZoraFX — Two-Phase Classic',t:[10,5],d:5,m:12,md:3,fl:3,tk:20,sp:'75% → ≤90%',g:['bs','ea','hedge','copy_own','mt5']},
+{n:'ZoraFX — LastProp',t:[10,5],d:5,m:12,md:3,tk:20,sp:'pi',g:['bs','ea','hedge','copy_own','mt5']}];
+const L={en:{title:'Prop firm rule calculator',sub:'Enter your account numbers to see how much room you have under each firm’s rules.',firm:'Firm / plan',phase:'Phase',size:'Initial account size ($)',bal:'Current balance ($)',eq:'Current equity ($)',ds:'Balance at start of today ($)',dd:'Trading days completed',tp:'Profit from trades closed under 30s ($)',bd:'Best single-day profit ($)',sl:'Stop loss (pips)',pv:'Pip value per 1 lot ($)',res:'Results',rules:'Rules and restrictions',
+disc:'These rules were compiled from user-supplied tables and may be outdated or incomplete. Always check the firm’s official terms, because the firm’s own system decides. This tool is not financial advice.',
+tgt:'Profit target',prog:'Progress to target',none:'No fixed target',dl:'Daily loss limit',dl2:'Daily loss room left',tl:'Distance to max drawdown floor',fl:'Account floor',md:'Trading days still needed',tk:'Tick-scalp profit cap',tk2:'Tick-scalp room left',flt:'Floating loss / limit',risk:'Max risk for next trade',lot:'Approx. max lot size',nolot:'No per-trade risk rule published. Choose your own risk.',sp:'Profit split',pi:'Performance index',tr:'You would receive',up:'Time limit (days)',ok:'Within limits',wn:'Close to a limit',bad:'A limit is breached',na:'Not stated',keep:'Keep trading: index must fall below 80%',
+ea_full:'Fully automated EAs banned (capital-management tools allowed)',hedge:'Cross-account hedging banned',arb:'Arbitrage banned',mt5:'Platform: MetaTrader 5',bs:'Base of the daily loss limit is not stated; the day’s starting balance is assumed. Verify.',mart:'Martingale, unprotected grids and loss-based sizing banned',ea_ded:'EAs only on dedicated EA accounts',copy:'Copy trading banned',copy_own:'Copy trading between different users banned (own accounts allowed)',ea:'EAs and bots banned',rev:'Reverse profit split: your share shrinks as profit grows',inact:'30-day inactivity limit',web:'Proprietary web platform: enter numbers manually',unc:'Some details are unconfirmed. Verify with the firm.'},
+fa:{title:'ماشین‌حساب قوانین پراپ',sub:'اعداد حساب خود را وارد کنید تا ببینید طبق قوانین هر شرکت چقدر فضا دارید.',firm:'شرکت / پلن',phase:'مرحله',size:'سرمایه اولیه حساب ($)',bal:'بالانس فعلی ($)',eq:'اکوئیتی فعلی ($)',ds:'بالانس ابتدای امروز ($)',dd:'روزهای معاملاتی انجام‌شده',tp:'سود معاملات بسته‌شده زیر ۳۰ ثانیه ($)',bd:'بیشترین سود تک‌روزه ($)',sl:'حد ضرر (پیپ)',pv:'ارزش هر پیپ برای ۱ لات ($)',res:'نتایج',rules:'قوانین و محدودیت‌ها',
+disc:'این قوانین از جدول‌های ارائه‌شده توسط کاربر گردآوری شده و ممکن است قدیمی یا ناقص باشند. همیشه قوانین رسمی شرکت را بررسی کنید، چون سیستم خود شرکت ملاک است. این ابزار توصیه مالی نیست.',
+tgt:'هدف سود',prog:'پیشرفت تا هدف',none:'هدف ثابت ندارد',dl:'سقف ضرر روزانه',dl2:'ضرر روزانه باقی‌مانده',tl:'فاصله تا کف افت سرمایه کل',fl:'کف حساب',md:'روزهای معاملاتی لازم',tk:'سقف سود تیک‌اسکالپ',tk2:'ظرفیت باقی‌مانده تیک‌اسکالپ',flt:'ضرر شناور / سقف',risk:'حداکثر ریسک معامله بعدی',lot:'حداکثر حجم تقریبی (لات)',nolot:'قانون ریسک هر معامله منتشر نشده. ریسک را خودتان تعیین کنید.',sp:'تقسیم سود',pi:'شاخص عملکرد',tr:'سهم شما',up:'محدودیت زمانی (روز)',ok:'در محدوده مجاز',wn:'نزدیک به یک محدودیت',bad:'یک محدودیت نقض شده',na:'اعلام نشده',keep:'باید ادامه دهید: شاخص باید زیر ۸۰٪ بیاید',
+ea_full:'ربات‌های کاملاً خودکار ممنوع (ابزار مدیریت سرمایه مجاز)',hedge:'هج بین حساب‌ها ممنوع',arb:'آربیتراژ ممنوع',mt5:'پلتفرم: متاتریدر ۵',bs:'مبنای سقف ضرر روزانه اعلام نشده؛ بالانس ابتدای روز فرض شده. بررسی کنید.',mart:'مارتینگل، گرید بدون محافظ و افزایش حجم پس از ضرر ممنوع',ea_ded:'ربات فقط روی حساب‌های مخصوص ربات',copy:'کپی‌تریدینگ ممنوع',copy_own:'کپی‌تریدینگ بین کاربران مختلف ممنوع (حساب‌های خودتان مجاز)',ea:'ربات ممنوع',rev:'تقسیم سود معکوس: با افزایش سود، سهم شما کم می‌شود',inact:'محدودیت ۳۰ روز عدم معامله',web:'پلتفرم وب اختصاصی: اعداد را دستی وارد کنید',unc:'بخشی از جزئیات تأیید نشده. با شرکت چک کنید.'}};
+let lang='en';const $=i=>document.getElementById(i),T=k=>L[lang][k],v=i=>+$(i).value||0;
+const $$=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:2});
+function fill(){const f=F[$('firm').value];$('ph').innerHTML=f.t.map((_,i)=>'<option value="'+i+'">'+(i+1)+'</option>').join('');}
+function ui(){document.documentElement.lang=lang;document.documentElement.dir=lang=='fa'?'rtl':'ltr';
+document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T(e.dataset.i));$('lg').textContent=lang=='en'?'فارسی':'English';run();}
+function gauge(l,left,lim){const p=Math.max(0,Math.min(100,lim?left/lim*100:0)),c=left<=0?'bad':p<25?'wn':'';
+return'<div class="gauge '+c+'"><span>'+l+': '+$$(left)+' / '+$$(lim)+'</span><div class="t"><i style="width:'+p+'%"></i></div></div>';}
+function R(l,x,c){return'<div class="row"><span>'+l+'</span><b class="'+(c||'')+'">'+x+'</b></div>';}
+function run(){const f=F[$('firm').value],i=+$('ph').value||0,S=v('size'),B=v('bal'),E=v('eq'),D=v('ds'),
+base=f.bi?S:D,dl=f.d/100*base,dfl=D-dl,dleft=E-dfl,tfl=S*(1-f.m/100),tl=E-tfl,tlim=S-tfl,
+tg=S*f.t[i]/100,pr=B-S,pp=S?pr/S*100:0;
+const worst=Math.min(dl?dleft/dl:1,tlim?tl/tlim:1),st=worst<=0?'bad':worst<.25?'wn':'ok';
+let h='<div class="st '+st+'">'+T(st)+'</div>'+gauge(T('dl2'),dleft,dl)+gauge(T('tl'),tl,tlim);
+h+=R(T('dl'),$$(dl)+' ('+f.d+'%)')+R(T('fl'),$$(tfl)+' ('+f.m+'%)');
+h+=tg?R(T('tgt'),$$(tg)+' ('+f.t[i]+'%)')+R(T('prog'),$$(pr)+' ('+Math.max(0,pr/tg*100).toFixed(0)+'%)',pr>=tg?'ok':''):R(T('tgt'),T('none'));
+if(f.md)h+=R(T('md'),Math.max(0,f.md-v('dd')));
+if(f.lim)h+=R(T('up'),f.lim);
+if(f.tk&&tg){const c=f.tk/100*tg;h+=R(T('tk'),$$(c))+R(T('tk2'),$$(c-v('tp')),c-v('tp')<0?'bad':'');}
+let fe=0;if(f.fl){fe=Math.max(0,B-E);const fm=f.fl/100*B;h+=R(T('flt'),$$(fe)+' / '+$$(fm),fe>fm?'bad':'');}
+if(f.rk){const rp=S>=1e5&&f.n[0]=='S'?2:f.rk;let a=Math.min(rp/100*S,dleft,tl);if(f.fl)a=Math.min(a,f.fl/100*B-fe);a=Math.max(0,a);
+h+=R(T('risk'),$$(a)+' ('+rp+'%)');if(v('sl')>0&&v('pv')>0)h+=R(T('lot'),(a/(v('sl')*v('pv'))).toFixed(2));}else h+='<p class="note">'+T('nolot')+'</p>';
+if(f.sp=='rev'){let t=0;[[0,3,1],[3,6,.5],[6,9,.25],[9,1e9,.1]].forEach(s=>{const w=Math.max(0,Math.min(pp,s[1])-s[0]);t+=w/100*S*s[2];});
+h+=R(T('tr'),$$(t)+(pr>0?' ('+(t/pr*100).toFixed(1)+'%)':''));}
+else if(f.sp=='pi'){if(pr>0){const x=v('bd')/pr*100;h+=R(T('pi'),x.toFixed(1)+'%')+R(T('sp'),x<=20?'90%':x<=40?'80%':x<=80?'40%':T('keep'));}else h+=R(T('sp'),'40–90%');}
+else h+=R(T('sp'),f.sp=='?'?T('na'):f.sp);
+$('out').innerHTML=h;$('rl').innerHTML=f.g.map(k=>'<li>'+T(k)+'</li>').join('');}
+$('firm').innerHTML=F.map((f,i)=>'<option value="'+i+'">'+f.n+'</option>').join('');
+$('firm').onchange=()=>{fill();run();};document.querySelectorAll('input,#ph').forEach(e=>e.oninput=run);
+$('lg').onclick=()=>{lang=lang=='en'?'fa':'en';ui();};fill();ui();
+</script></body></html>
